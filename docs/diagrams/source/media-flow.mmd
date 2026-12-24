@@ -1,0 +1,13 @@
+flowchart TD
+  PROD[Production server] -->|RTP UDP| RTP[Media Adapter: jitter / depay / TS]
+  RTP --> TEE[TS tee po sesiji]
+  TEE --> QP[PSI red] --> PSI[PSI Adapter]
+  TEE --> QR[REC red] --> REC[Recording Adapter] --> STORE[Storage Adapter] --> A["A.ts.part / A.ts + JSON"]
+  TEE --> QL[Live playback red] --> SEL{Jedan izabrani izvor}
+  C["C.ts ili zaostali C.ts.part"] -->|read-only lease| STORE2[Storage Adapter: reader] --> LOC[Local TS Source / appsrc]
+  LOC --> PL[Local PSI red] --> PSI
+  LOC --> SEL
+  PSI -. strukturirani ProgramInfo .-> MW[Program Info Manager]
+  MW -. izbor programa i komponenti .-> AV
+  SEL --> AV[Demux / parser / dekoderi] --> OUT[Slika i zvuk]
+  %% Storage Adapter ima dve nezavisne I/O putanje; ne dva modula. REC samo iz Live tee.

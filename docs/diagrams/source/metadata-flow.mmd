@@ -1,0 +1,21 @@
+flowchart TB
+  REST[OTT MW REST server]
+  subgraph PAL[Platform / PAL / OS]
+    HTTP[HTTP Client Adapter]
+  end
+  subgraph MW[Middleware / AL - DTV Middleware]
+    CLIENT[REST Metadata Client]
+    CAT[Service Catalog Manager]
+    EPG[EPG Manager]
+  end
+  subgraph APP[Applications]
+    UI[Live TV App]
+  end
+  HTTP <-->|HTTP zahtev / JSON odgovor| REST
+  CLIENT <-->|Transportni zahtev / odgovor| HTTP
+  CAT <-->|Katalog| CLIENT
+  EPG <-->|Raspored| CLIENT
+  UI <-->|Komande / snapshot| API[IDtvService / Controller]
+  API <--> CAT
+  API <--> EPG
+  %% Samo mrezni metapodaci; lokalni katalog u ARCH-48.

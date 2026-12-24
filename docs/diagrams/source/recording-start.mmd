@@ -1,0 +1,26 @@
+sequenceDiagram
+    participant U as Applications
+    participant C as DTV Controller
+    participant M as Recording Manager
+    participant S as Session Manager
+    participant R as Recording Adapter
+    participant D as Storage Adapter
+    U->>C: startRecording(serviceId)
+    C->>C: validacija, rezervacija mailbox-a i operativnog mesta
+    C-->>U: ACCEPTED, STARTING
+    C->>M: pripremi snimanje
+    M->>D: preflight / WRITE_LEASE / trajni IN_PROGRESS JSON
+    M->>S: zadrži potrošača iste sesije
+    M->>R: kandidat originalnog TS-a
+    R-->>M: validan kandidat do 2 s
+    R->>D: prvi validan upis posle trajnog IN_PROGRESS
+    alt potvrda do 3 s, bez invalidacije
+    D-->>M: prvi validan upis
+    M-->>C: RecordingStarted
+    C-->>U: RECORDING, SUCCEEDED
+    else greška, STOP pre potvrde ili timeout
+    M->>R: zatvori prihvat / cleanup
+    M->>D: zadrži lease do stvarnog oslobađanja
+    C-->>U: FAILED ili CANCELLED, nema SAVED
+    Note over C,D: STOP pre RecordingStarted: START CANCELLED, STOP SUCCEEDED/NO_ACTION tek uz cleanup u roku
+    end

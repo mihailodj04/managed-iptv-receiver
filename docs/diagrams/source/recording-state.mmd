@@ -1,0 +1,23 @@
+stateDiagram-v2
+[*] --> IDLE
+IDLE --> STARTING: validan START / rezervacija
+STARTING --> RECORDING: prvi validan upis do 3 s
+STARTING --> START_FAILED: greška ili timeout
+STARTING --> STOPPING: STOP pobedi pre RecordingStarted / START CANCELLED
+RECORDING --> RECORDING: izolovani gubitak ili upozorenje
+RECORDING --> STOPPING: korisnički ili zaštitni STOP
+STOPPING --> STOPPING: duplikat odbijen / eskalacija bez novog writer-a
+STOPPING --> FINISHED: trajni commit u roku / SAVED
+STOPPING --> FINISH_FAILED: potvrđen neuspeh
+STOPPING --> RECOVERY_NEEDED: neizvesnost finalizacije
+STOPPING --> IDLE: potvrđen abort START / NO_ACTION
+FINISHED --> IDLE: cleanup potvrđen
+FINISH_FAILED --> IDLE: cleanup potvrđen
+START_FAILED --> IDLE: cleanup potvrđen
+RECOVERY_NEEDED --> IDLE: bezbedan cleanup; klasifikacija odvojena
+note right of STOPPING
+  Rok 10 s; WRITE_LEASE do stvarnog cleanup-a.
+  Kasni rezultat ne menja terminalni ishod.
+  Posle roka nema nove TS/JSON faze.
+  Guard cleanup samo uz kompletan dokaz i vazeci WRITE_LEASE.
+end note

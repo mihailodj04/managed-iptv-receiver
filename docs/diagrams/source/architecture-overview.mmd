@@ -1,0 +1,76 @@
+flowchart TB
+  REST[OTT MW REST server]
+  PROD[Production server]
+  KEY[Tastatura]
+  OUT[Ekran i zvuk]
+  DISK[Skladiste snimaka: TS i JSON]
+  subgraph HOST[Host SW — logicki slojevi; korisnicki proces + Linux kernel]
+    subgraph APP[Applications]
+      UI[Live TV App: Live TV / Radio / Moji snimci / Local Player]
+    end
+    subgraph AL[Middleware / AL]
+      RUN[Application Runtime]
+      QT[UI Framework — Qt]
+      subgraph DTV[DTV Middleware]
+        API[IDtvService / Qt adapter] <--> CTRL[DTV Service Controller]
+        CTRL <--> CAT[Service Catalog Manager]
+        CTRL <--> EPG[EPG Manager]
+        CAT <--> MC[REST Metadata Client]
+        EPG <--> MC
+        CTRL <--> SM[Session Manager]
+        CTRL <--> PI[Program Info Manager]
+        CTRL <--> RM[Recording Manager]
+        CTRL <--> LIB[Recording Library Manager]
+      end
+      CTRL <--> MP[Media Player — Live / Local]
+    end
+    subgraph PAL[Platform / PAL / OS]
+      HTTP[HTTP Adapter — libcurl]
+      RTSP[RTSP Adapter — rtspsrc kontrola]
+      subgraph MED[Media Adapter — SessionMediaContext po RTP sesiji]
+        RTP[RTP / jitter / depay / TS validacija] --> TEE[TS tee]
+      end
+      PSI[PSI Adapter — PAT / PMT po kontekstu]
+      REC[Recording Adapter — originalni TS]
+      AV[A/V Adapter — demux / dekoderi / sinkovi]
+      LOC[Local TS Source Adapter — appsrc]
+      ST[Storage Adapter — lease / read / write / delete / JSON]
+      OS[Linux OS / Common libraries / GStreamer DTV i A/V SDK]
+      TEE --> PSI
+      TEE --> REC
+      TEE -->|Live| AV
+      REC --> ST
+      ST -->|read-only TS| LOC
+      LOC --> PSI
+      LOC -->|Local| AV
+      RTSP -. isti rtspsrc kontekst .-> RTP
+    end
+    subgraph HAL[Drivers / HAL]
+      NET[Mrezni drajver]
+      HMI[HMI / ulaz]
+      SIO[Storage I/O]
+      GPU[Grafika i audio / opcioni VDEC ADEC]
+    end
+  end
+  UI <--> API
+  MC <--> HTTP
+  REST <-->|HTTP JSON| HTTP
+  SM <--> RTSP
+  SM <--> MED
+  PI <-->|PSI informacije / kontrola| PSI
+  MP <--> AV
+  MP <--> LOC
+  RM <--> REC
+  RM <--> ST
+  LIB <--> ST
+  SM <--> ST
+  RTSP <-->|RTSP TCP| PROD
+  PROD -->|RTP UDP unicast| RTP
+  ST <--> SIO <--> DISK
+  AV --> GPU --> OUT
+  KEY --> HMI -->|preko OS / Qt| UI
+  NET -.-> OS
+  %% Logicke veze: sav I/O preko Linux steka/HAL. Linux kernel nije u procesu aplikacije.
+  %% 2 udaljena slota (ukljucujuci neizvesne), 1 AV par, 1 writer, 1 local reader. Live ili Local AV; REC samo Live.
+
+%% R12: redakcijsko uskladjenje, bez promene ugovora.

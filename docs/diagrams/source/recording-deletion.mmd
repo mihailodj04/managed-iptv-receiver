@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant U as Applications
+    participant C as DTV Controller
+    participant L as Recording Library Manager
+    participant D as Storage Adapter
+    U->>C: prepareDelete(recordingRef)
+    C->>L: validacija
+    L->>D: pin identiteta cilja
+    D-->>L: potvrđen objekat
+    C-->>U: INTENT_PREPARED, default CANCEL
+    U->>C: resolveDelete(intentId,choice)
+    alt CANCEL ili zastarela namera
+    C-->>U: NO_ACTION ili STALE_REFERENCE, bez mutacije
+    else CONFIRM i važeći cilj
+    C->>L: revalidacija
+    L->>D: DELETE_LEASE / provera svih identiteta
+    D->>D: unlink TS + fsync dir
+    D->>D: ako prethodno potvrđeno, unlink JSON + fsync dir
+    D->>D: ako prethodno potvrđeno, unlink guard + fsync dir
+    D-->>L: stvarni rezultat
+    L-->>C: refresh snapshot, lease do cleanup-a
+    C-->>U: jedan terminalni ishod, RecordingDeleted samo potvrđeno
+    end
+    Note over C,D: 10 s, bez auto retry, FAILED/PARTIAL/UNCERTAIN, kasni ishod samo stanje
+    Note over L,D: ne započinji novu destruktivnu fazu posle timeout-a; guard poslednji samo pod DELETE_LEASE

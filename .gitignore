@@ -1,0 +1,36 @@
+# IDE and build artifacts
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.a
+*.user
+*.user.*
+.idea/
+.vscode/
+
+# Runtime output and local test media
+recordings/
+output/
+logs/
+*.log
+*.ts
+*.ts.part
+*.pcap
+*.pcapng
+
+# Local configuration / credentials
+.env
+.env.*
+!.env.example
+secrets/
+config.local.json
+
+# OS noise
+.DS_Store
+Thumbs.db

@@ -1,0 +1,29 @@
+sequenceDiagram
+    participant U as Applications
+    participant C as DTV Controller
+    participant M as Recording Manager
+    participant R as Recording Adapter
+    participant D as Storage Adapter
+    participant S as Session Manager
+    U->>C: stopRecording ili potvrđeni resolveRecordingStop
+    C-->>U: ACCEPTED
+    C->>M: jedan STOP postupak
+    M->>R: zatvori prihvat 0,5 s, drain 6 s
+    R-->>M: potvrđen sadržaj i veličina
+    M->>D: trajni commit guard
+    D->>D: fsync TS / close / rename NOREPLACE / fsync dir (samo dok rok važi)
+    D->>D: privremeni JSON / fsync / close / replace / fsync dir (samo dok rok važi)
+    D->>D: ukloni guard / fsync dir uz dokaz trajnog para
+    alt sve potvrđeno u commit 3 s i ukupno 10 s
+    D-->>M: potvrđen trajni par
+    M-->>C: FINISHED / SAVED
+    C-->>U: RecordingFinished + SUCCEEDED
+    else greška ili istek
+    D-->>M: FAILED ili UNCERTAIN
+    M-->>C: FINISH_FAILED / RECOVERY_NEEDED
+    C-->>U: jedan FAILED, bez retroaktivnog uspeha
+    end
+    M->>S: odvoji REC potrošača, TEARDOWN samo bez drugog
+    Note over M,D: lease do stvarnog cleanup-a; posle timeout-a nema nove TS/JSON faze
+    Note over M,D: R12: samo već započeti završni fsync može naknadno dokazati trajni par; guard cleanup samo uz dokaz i važeći WRITE_LEASE
+    Note over M,D: bez dokaza ili posle release-a nema mutacije; nedokazan dir fsync posle unlink-a ne daje FINALIZED u tekućoj instanci
